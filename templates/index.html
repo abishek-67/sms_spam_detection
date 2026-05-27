@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMS Spam Detector</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            background: #0a0a0f;
+            color: #e0e0e0;
+            overflow-x: hidden;
+        }
+
+        .bg-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .glow-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(120px);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .glow-orb.one {
+            width: 500px;
+            height: 500px;
+            background: rgba(99, 102, 241, 0.12);
+            top: -100px;
+            right: -100px;
+            animation: drift 12s ease-in-out infinite alternate;
+        }
+
+        .glow-orb.two {
+            width: 400px;
+            height: 400px;
+            background: rgba(168, 85, 247, 0.08);
+            bottom: -80px;
+            left: -80px;
+            animation: drift 15s ease-in-out infinite alternate-reverse;
+        }
+
+        @keyframes drift {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(40px, -30px) scale(1.1); }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 60px 24px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 64px;
+            height: 64px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #6366f1, #a855f7);
+            margin-bottom: 24px;
+            box-shadow: 0 8px 32px rgba(99, 102, 241, 0.3);
+        }
+
+        .logo svg {
+            width: 32px;
+            height: 32px;
+            fill: white;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #e0e7ff, #c4b5fd);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            letter-spacing: -0.5px;
+        }
+
+        .header p {
+            font-size: 0.95rem;
+            color: #7a7a8e;
+            font-weight: 400;
+            line-height: 1.5;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 20px;
+            padding: 32px;
+            backdrop-filter: blur(20px);
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #9898ab;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 140px;
+            padding: 16px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            color: #e0e0e0;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            resize: vertical;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            outline: none;
+        }
+
+        textarea:focus {
+            border-color: rgba(99, 102, 241, 0.5);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        textarea::placeholder {
+            color: #4a4a5a;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 14px 24px;
+            border: none;
+            border-radius: 12px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 28px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: #9898ab;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: #c0c0d0;
+        }
+
+        .result-area {
+            margin-top: 28px;
+            display: none;
+            animation: slideUp 0.4s ease;
+        }
+
+        .result-area.visible {
+            display: block;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent);
+            margin-bottom: 24px;
+        }
+
+        .result-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 24px;
+            border-radius: 14px;
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        .result-badge.ham {
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.2);
+            color: #4ade80;
+        }
+
+        .result-badge.spam {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: #f87171;
+        }
+
+        .result-badge .badge-icon {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .result-badge.ham .badge-icon {
+            background: rgba(34, 197, 94, 0.2);
+        }
+
+        .result-badge.spam .badge-icon {
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        .confidence-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .confidence-label {
+            font-size: 0.8rem;
+            color: #7a7a8e;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .confidence-value {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #b0b0c0;
+        }
+
+        .confidence-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+            width: 0%;
+        }
+
+        .confidence-fill.ham {
+            background: linear-gradient(90deg, #22c55e, #4ade80);
+        }
+
+        .confidence-fill.spam {
+            background: linear-gradient(90deg, #ef4444, #f87171);
+        }
+
+        .processed-text {
+            padding: 14px 16px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .processed-text .pt-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #5a5a6e;
+            margin-bottom: 6px;
+        }
+
+        .processed-text .pt-content {
+            font-size: 0.85rem;
+            color: #6a6a7e;
+            line-height: 1.5;
+            word-break: break-word;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .examples {
+            margin-top: 32px;
+        }
+
+        .examples-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #5a5a6e;
+            margin-bottom: 12px;
+        }
+
+        .example-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .chip {
+            padding: 8px 14px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 8px;
+            font-size: 0.78rem;
+            color: #8888a0;
+            cursor: pointer;
+            transition: all 0.2s;
+            max-width: 100%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .chip:hover {
+            background: rgba(99, 102, 241, 0.08);
+            border-color: rgba(99, 102, 241, 0.2);
+            color: #a5a5f0;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 48px;
+            font-size: 0.78rem;
+            color: #3a3a4e;
+        }
+
+        @media (max-width: 520px) {
+            .container { padding: 40px 16px; }
+            .header h1 { font-size: 1.5rem; }
+            .card { padding: 20px; }
+            .btn-row { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="glow-orb one"></div>
+    <div class="glow-orb two"></div>
+
+    <div class="container">
+        <div class="header">
+            <div class="logo">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.17L4 17.17V4h16v12z"/>
+                    <path d="M12 15l1.57-3.43L17 10l-3.43-1.57L12 5l-1.57 3.43L7 10l3.43 1.57z"/>
+                </svg>
+            </div>
+            <h1>SMS Spam Detector</h1>
+            <p>Paste any SMS message below to check if it is spam or legitimate. Powered by a Linear SVM model trained on 5,500+ messages.</p>
+        </div>
+
+        <div class="card">
+            <div class="input-group">
+                <label>Message</label>
+                <textarea id="messageInput" placeholder="Type or paste an SMS message here..."></textarea>
+            </div>
+
+            <div class="btn-row">
+                <button class="btn btn-primary" id="analyzeBtn" onclick="analyze()">Analyze Message</button>
+                <button class="btn btn-secondary" onclick="clearAll()">Clear</button>
+            </div>
+
+            <div class="result-area" id="resultArea">
+                <div class="result-divider"></div>
+                <div id="resultBadge" class="result-badge">
+                    <span class="badge-icon" id="badgeIcon"></span>
+                    <span id="badgeText"></span>
+                </div>
+
+                <div class="confidence-row">
+                    <span class="confidence-label">Confidence</span>
+                    <span class="confidence-value" id="confidenceText">0%</span>
+                </div>
+                <div class="confidence-bar">
+                    <div class="confidence-fill" id="confidenceFill"></div>
+                </div>
+
+                <div class="processed-text">
+                    <div class="pt-label">Processed Text</div>
+                    <div class="pt-content" id="processedText"></div>
+                </div>
+            </div>
+
+            <div class="examples">
+                <div class="examples-title">Try an example</div>
+                <div class="example-chips">
+                    <div class="chip" onclick="loadExample(this)">Hey are you free for lunch tomorrow?</div>
+                    <div class="chip" onclick="loadExample(this)">WINNER! Claim your FREE prize now call 08000</div>
+                    <div class="chip" onclick="loadExample(this)">Can you send me the notes from class?</div>
+                    <div class="chip" onclick="loadExample(this)">Urgent! Your account has been compromised. Verify now</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            Built with Flask and scikit-learn using the SMS Spam Collection dataset
+        </div>
+    </div>
+
+    <script>
+        var input = document.getElementById("messageInput");
+        var btn = document.getElementById("analyzeBtn");
+        var resultArea = document.getElementById("resultArea");
+
+        function loadExample(el) {
+            input.value = el.textContent;
+            input.focus();
+            resultArea.classList.remove("visible");
+        }
+
+        function clearAll() {
+            input.value = "";
+            resultArea.classList.remove("visible");
+            input.focus();
+        }
+
+        function analyze() {
+            var message = input.value.trim();
+            if (!message) {
+                input.focus();
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span>Analyzing...';
+            resultArea.classList.remove("visible");
+
+            fetch("/predict", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message: message })
+            })
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                showResult(data);
+            })
+            .catch(function(err) {
+                alert("Something went wrong. Make sure the server is running.");
+            })
+            .finally(function() {
+                btn.disabled = false;
+                btn.innerHTML = "Analyze Message";
+            });
+        }
+
+        function showResult(data) {
+            var badge = document.getElementById("resultBadge");
+            var icon = document.getElementById("badgeIcon");
+            var text = document.getElementById("badgeText");
+            var confText = document.getElementById("confidenceText");
+            var confFill = document.getElementById("confidenceFill");
+            var processed = document.getElementById("processedText");
+
+            badge.className = "result-badge " + data.label;
+            confFill.className = "confidence-fill " + data.label;
+
+            if (data.label === "ham") {
+                icon.innerHTML = "&#10003;";
+                text.textContent = "Legitimate Message";
+            } else {
+                icon.innerHTML = "&#10007;";
+                text.textContent = "Spam Detected";
+            }
+
+            confText.textContent = data.confidence + "%";
+            confFill.style.width = "0%";
+            processed.textContent = data.cleaned || "-";
+
+            resultArea.classList.add("visible");
+
+            setTimeout(function() {
+                confFill.style.width = data.confidence + "%";
+            }, 50);
+        }
+
+        input.addEventListener("keydown", function(e) {
+            if (e.ctrlKey && e.key === "Enter") {
+                analyze();
+            }
+        });
+    </script>
+</body>
+</html>
